@@ -16,11 +16,16 @@ Write-Host "      Salvo em $bk"
 
 Write-Host "[2/5] Ponto de restauracao..." -ForegroundColor Cyan
 try {
-    Enable-ComputerRestore -Drive 'C:\' -ErrorAction SilentlyContinue
-    Checkpoint-Computer -Description 'Antes de ativar seguranca' -RestorePointType MODIFY_SETTINGS
-    Write-Host "      Criado."
+    Enable-ComputerRestore -Drive "$env:SystemDrive\" -ErrorAction SilentlyContinue
+    # Quando ja existe um ponto nas ultimas 24h o Windows so da um AVISO (nao um erro), entao ele e capturado aqui.
+    Checkpoint-Computer -Description 'Antes de ativar seguranca' -RestorePointType MODIFY_SETTINGS -WarningVariable aviso -WarningAction SilentlyContinue
+    if ($aviso) {
+        Write-Host "      Nao foi criado agora (o Windows so deixa 1 a cada 24h). Seguindo com o backup." -ForegroundColor Yellow
+    } else {
+        Write-Host "      Criado."
+    }
 } catch {
-    Write-Host "      Nao deu para criar agora (o Windows so deixa 1 a cada 24h). Seguindo com o backup .reg." -ForegroundColor Yellow
+    Write-Host "      Nao deu para criar o ponto de restauracao ($($_.Exception.Message)). Seguindo com o backup." -ForegroundColor Yellow
 }
 
 Write-Host "[3/5] Ligando o UAC..." -ForegroundColor Cyan
