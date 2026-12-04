@@ -37,6 +37,7 @@ Set-ItemProperty $s -Name ShellSmartScreenLevel -Value 'Warn' -Type String
 
 Write-Host "[5/5] Liberando o Windows Update (so avisa, nao instala nem reinicia sozinho)..." -ForegroundColor Cyan
 $wu = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+if (-not (Test-Path "$wu\AU")) { New-Item "$wu\AU" -Force | Out-Null }   # num Windows sem politicas essas chaves nao existem
 Set-ItemProperty "$wu\AU" -Name NoAutoUpdate -Value 0 -Type DWord
 Set-ItemProperty "$wu\AU" -Name AUOptions -Value 2 -Type DWord
 Set-ItemProperty $wu -Name SetDisableUXWUAccess -Value 0 -Type DWord
