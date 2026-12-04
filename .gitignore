@@ -1,0 +1,15 @@
+# Backups da BIOS desta maquina e programas de terceiros ficam de fora
+BIOS/backups-nvram/
+BIOS/BiosEditor/
+*.exe
+*.zip
+*.7z
+Jogos-e-FPS/nvidiaProfileInspector/
+.claude/
+
+# Perfil do navegador, backups pessoais e logs de agentes
+Brave/
+plano-de-otimizacao/
+**/backup-ajustes/
+**/backup-reg/
+*.ini
