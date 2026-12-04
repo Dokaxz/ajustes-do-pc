@@ -19,10 +19,17 @@ Muitos "otimizadores" e guias de FPS desligam o UAC, o SmartScreen e o Windows U
 ### Como usar
 
 1. Baixe o repositório (botão verde **Code** › **Download ZIP**) e extraia.
-2. Clique com o botão direito em `ativar-seguranca.ps1` › **Executar com o PowerShell** (como administrador).
-3. Reinicie o PC.
+2. Abra o menu Iniciar, digite `PowerShell`, clique com o botão direito em **Windows PowerShell** › **Executar como administrador**.
+   (A opção "Executar com o PowerShell" do clique direito no arquivo **não** abre como administrador e o script vai recusar rodar.)
+3. Na janela que abriu, rode o comando abaixo, trocando o caminho pela pasta onde você extraiu:
 
-O backup fica na pasta `backup-reg`, ao lado do script.
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File "C:\Users\SEU-USUARIO\Downloads\ajustes-do-pc-main\Seguranca-do-Windows\ativar-seguranca.ps1"
+   ```
+
+4. Reinicie o PC.
+
+O backup fica na pasta `backup-reg`, ao lado do script. Para desfazer, rode `desfazer-tudo.ps1` do mesmo jeito, **da mesma pasta** (ele precisa desse backup).
 
 ## English
 
@@ -31,7 +38,10 @@ O backup fica na pasta `backup-reg`, ao lado do script.
 | `ativar-seguranca.ps1` | Backs up the registry, creates a restore point, then re-enables **UAC**, **SmartScreen** and **Windows Update** (notify-only mode) |
 | `desfazer-tudo.ps1` | Restores the backup and turns off Windows ads/suggestions |
 
-Run as administrator, then restart. The comments are in Portuguese.
+Open **Windows PowerShell as administrator** (Start › type `PowerShell` › right-click › Run as administrator), then run
+`powershell -ExecutionPolicy Bypass -File "<path>\Seguranca-do-Windows\ativar-seguranca.ps1"` and restart.
+The right-click "Run with PowerShell" option does not run as administrator, so the script will refuse to start.
+Run `desfazer-tudo.ps1` from the same folder to undo (it needs the `backup-reg` folder). The comments are in Portuguese.
 
 ## Licença / License
 
