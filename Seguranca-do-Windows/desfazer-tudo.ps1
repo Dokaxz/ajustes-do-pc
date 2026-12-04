@@ -1,5 +1,19 @@
 # desfazer-tudo.ps1 - volta UAC, SmartScreen e Windows Update como estavam antes, e desliga anuncios/sugestoes.
 # Rode como administrador e depois REINICIE.
+# Se der erro, mostra a mensagem e espera, para a janela nao fechar sem dar tempo de ler.
+trap {
+    Write-Host "`nERRO: $($_.Exception.Message)" -ForegroundColor Red
+    Read-Host 'Aperte Enter para fechar'
+    exit 1
+}
+$souAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $souAdmin) {
+    Write-Host "Este script precisa ser aberto COMO ADMINISTRADOR. Nada foi alterado." -ForegroundColor Red
+    Write-Host "Veja o passo a passo em 'Como usar' no README."
+    Read-Host 'Aperte Enter para fechar'
+    exit 1
+}
+
 $bk = Join-Path $PSScriptRoot 'backup-reg'
 
 Write-Host "[1/3] Voltando UAC, SmartScreen e Windows Update do backup..." -ForegroundColor Cyan
@@ -24,3 +38,4 @@ Set-ItemProperty $p -Name DisableSoftLanding -Value 1 -Type DWord
 Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name ShowSyncProviderNotifications -Value 0 -Type DWord
 
 Write-Host "[3/3] Pronto. REINICIE o PC agora." -ForegroundColor Green
+Read-Host "`nAperte Enter para fechar"

@@ -5,6 +5,20 @@
 # Para DESFAZER: de dois cliques em cada .reg da pasta de backup e reinicie.
 
 $ErrorActionPreference = 'Stop'
+# Se der erro, mostra a mensagem e espera, para a janela nao fechar sem dar tempo de ler.
+trap {
+    Write-Host "`nERRO: $($_.Exception.Message)" -ForegroundColor Red
+    Read-Host 'Aperte Enter para fechar'
+    exit 1
+}
+$souAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $souAdmin) {
+    Write-Host "Este script precisa ser aberto COMO ADMINISTRADOR. Nada foi alterado." -ForegroundColor Red
+    Write-Host "Veja o passo a passo em 'Como usar' no README."
+    Read-Host 'Aperte Enter para fechar'
+    exit 1
+}
+
 $bk = Join-Path $PSScriptRoot 'backup-reg'
 New-Item -ItemType Directory -Force $bk | Out-Null
 
@@ -53,3 +67,4 @@ Write-Host "`nPronto. Agora:" -ForegroundColor Green
 Write-Host " 1. Na tela que vai abrir, clique em 'Verificar se ha atualizacoes' e instale as de seguranca."
 Write-Host " 2. REINICIE o PC para o UAC valer."
 Start-Process 'ms-settings:windowsupdate'
+Read-Host "`nAperte Enter para fechar"
