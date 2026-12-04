@@ -2,7 +2,7 @@
 # Religa as protecoes basicas do Windows: UAC, SmartScreen e Windows Update (modo "so avisar").
 # NAO mexe em desempenho, jogos, Vanguard, MCHOSE nem no cache da NVIDIA.
 # Rode como administrador. Antes de mudar, salva backup na pasta backup-reg, ao lado deste script.
-# Para DESFAZER: de dois cliques em cada .reg da pasta de backup e reinicie.
+# Para DESFAZER: rode o desfazer-tudo.ps1 desta mesma pasta (como administrador) e reinicie.
 
 $ErrorActionPreference = 'Stop'
 # Se der erro, mostra a mensagem e espera, para a janela nao fechar sem dar tempo de ler.
@@ -23,10 +23,42 @@ $bk = Join-Path $PSScriptRoot 'backup-reg'
 New-Item -ItemType Directory -Force $bk | Out-Null
 
 Write-Host "`n[1/5] Backup das configuracoes atuais..." -ForegroundColor Cyan
-reg export "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" "$bk\UAC.reg" /y | Out-Null
-reg export "HKLM\SOFTWARE\Policies\Microsoft\Windows\System" "$bk\SmartScreen.reg" /y | Out-Null
-reg export "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" "$bk\WindowsUpdate.reg" /y | Out-Null
-Write-Host "      Salvo em $bk"
+# Cada valor que este script muda. O desfazer-tudo.ps1 usa esta lista (salva em estado-original.json)
+# para voltar o valor antigo ou APAGAR o valor se ele nao existia antes.
+$valores = @(
+    @{ Chave = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; Nome = 'EnableLUA' },
+    @{ Chave = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; Nome = 'FilterAdministratorToken' },
+    @{ Chave = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; Nome = 'ConsentPromptBehaviorAdmin' },
+    @{ Chave = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'; Nome = 'EnableSmartScreen' },
+    @{ Chave = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'; Nome = 'ShellSmartScreenLevel' },
+    @{ Chave = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; Nome = 'NoAutoUpdate' },
+    @{ Chave = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; Nome = 'AUOptions' },
+    @{ Chave = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; Nome = 'SetDisableUXWUAccess' }
+)
+$estadoArq = Join-Path $bk 'estado-original.json'
+if (Test-Path $estadoArq) {
+    # Nao sobrescreve: se o script ja rodou antes, o backup de agora teria o estado JA alterado.
+    Write-Host "      Ja existe um backup de antes da primeira vez que este script rodou. Mantendo ele." -ForegroundColor Yellow
+} else {
+    $estado = foreach ($v in $valores) {
+        $item = Get-ItemProperty -Path $v.Chave -Name $v.Nome -ErrorAction SilentlyContinue
+        if ($null -ne $item) {
+            [pscustomobject]@{ Chave = $v.Chave; Nome = $v.Nome; Existia = $true; Valor = $item.($v.Nome)
+                               Tipo = (Get-Item $v.Chave).GetValueKind($v.Nome).ToString() }
+        } else {
+            [pscustomobject]@{ Chave = $v.Chave; Nome = $v.Nome; Existia = $false; Valor = $null; Tipo = $null }
+        }
+    }
+    [pscustomobject]@{ Valores = @($estado); ServicoWindowsUpdate = (Get-Service wuauserv).StartType.ToString() } |
+        ConvertTo-Json -Depth 4 | Set-Content -Path $estadoArq -Encoding UTF8
+    # Copia em .reg so para consulta (o desfazer usa o estado-original.json).
+    foreach ($r in @(@('HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', 'UAC.reg'),
+                     @('HKLM\SOFTWARE\Policies\Microsoft\Windows\System', 'SmartScreen.reg'),
+                     @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'WindowsUpdate.reg'))) {
+        if (Test-Path "Registry::$($r[0])") { reg export $r[0] (Join-Path $bk $r[1]) /y | Out-Null }
+    }
+    Write-Host "      Salvo em $bk"
+}
 
 Write-Host "[2/5] Ponto de restauracao..." -ForegroundColor Cyan
 try {
